@@ -50,6 +50,7 @@ body.split .sidehead { display: block; }
 .sec h2 { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--acc2); }
 .sectools { display: inline-flex; gap: 6px; align-items: center; text-transform: none; letter-spacing: 0; color: var(--dim); font-weight: 400; }
 .mini { padding: 1px 6px; }
+.ctl.irisrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: -2px; }
 .lock { display: inline-flex; gap: 3px; align-items: center; font-size: 11px; cursor: pointer; }
 .note { display: none; font-size: 11px; color: var(--dim); background: #1c1826; border-left: 2px solid var(--warn); padding: 5px 7px; margin: 4px 0 8px; border-radius: 3px; }
 

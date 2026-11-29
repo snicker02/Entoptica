@@ -1,5 +1,5 @@
 // Entoptica — panel builder, dual sidebars (desktop), phone tabs, confirm-before-apply
-import { SCHEMA, CONTROLS, rangeOf, modulatable, LFO_WAVES, LAYER_INFO, BLENDS, normOrder, normPP, PP_INFO, ROUTES, SYM_TYPES, MAP_TYPES } from './params.js';
+import { SCHEMA, CONTROLS, rangeOf, modulatable, LFO_WAVES, LAYER_INFO, BLENDS, normOrder, normPP, PP_INFO, ROUTES, SYM_TYPES, MAP_TYPES, PALETTES, PAL_IRIS } from './params.js';
 
 const LS = 'entoptica.';
 const fmt = (v, step) => step >= 1 ? String(Math.round(v)) : (+v).toFixed(step < .001 ? 4 : step < .01 ? 3 : 2);
@@ -24,6 +24,7 @@ export class UI {
   allSections() { return SCHEMA.map(s => this.sections[s.id]).filter(Boolean); }
 
   build() {
+    this.irisLabels = [];
     this.panel.innerHTML = ''; if (this.panelL) this.panelL.innerHTML = '';
     for (const sec of SCHEMA) {
       const el = document.createElement('section');
@@ -55,7 +56,7 @@ export class UI {
           continue;
         }
         row = null;
-        const wrap = document.createElement('div'); wrap.className = 'ctl ' + c.t; wrap.dataset.k = c.k;
+        let wrap = document.createElement('div'); wrap.className = 'ctl ' + c.t; wrap.dataset.k = c.k;
         if (c.t === 'range') {
           const lab = document.createElement('label'); const nm = document.createElement('span'); const val = document.createElement('span'); val.className = 'val';
           if (modulatable(c.k)) {
@@ -83,6 +84,7 @@ export class UI {
           sel.addEventListener('change', () => { this.onInput(c, +sel.value); this.app.commit(); });
           wrap.append(lab, sel);
           this.inputs[c.k] = { inp: sel };
+          if (c.k.endsWith('_pal')) { const ir = this.irisRow(c, sel); if (ir) { el.append(wrap); wrap = null; el.append(ir); } }
         } else if (c.t === 'check') {
           const lab = document.createElement('label'); lab.className = 'chk';
           const cb = document.createElement('input'); cb.type = 'checkbox';
@@ -91,6 +93,7 @@ export class UI {
           wrap.append(lab);
           this.inputs[c.k] = { inp: cb };
         }
+        if (!wrap) continue;
         if (c.struct) wrap.classList.add('struct');
         el.append(wrap);
       }
@@ -109,6 +112,37 @@ export class UI {
       target.append(el); // append in schema order keeps the original ordering
     }
     document.body.classList.toggle('split', !merged);
+  }
+
+  // Iris row under a layer's palette select: pick / roll a gradient for this layer, or save its palette
+  irisRow(c, sel) {
+    const SG = window.SnickerGradients;
+    if (!SG || !SG.buttons) return null;
+    const slot = c.k.slice(0, -4), row = document.createElement('div');
+    row.className = 'ctl irisrow';
+    const [pick, rand] = SG.buttons({
+      className: 'mini', title: 'This layer\'s palette',
+      onPick: rec => {
+        let bin = ''; for (const q of SG.rgb(rec)) bin += String.fromCharCode(q[0], q[1], q[2]);
+        const P = this.app.P; P[slot + '_iris'] = btoa(bin); P[slot + '_irisn'] = rec.name;
+        this.onInput(c, PAL_IRIS); this.sync(c.k); this.irisLabels.forEach(f => f()); this.app.commit();
+      },
+      onError: e => this.app.toast ? this.app.toast(e.message) : console.warn(e.message)
+    });
+    const save = document.createElement('button'); save.type = 'button'; save.className = 'mini'; save.textContent = 'Save to Iris';
+    save.title = 'Put this layer\'s palette in your shared Iris gradient library';
+    save.onclick = () => {
+      const P = this.app.P, i = P[c.k] | 0;
+      const nm = i === PAL_IRIS ? (P[slot + '_irisn'] || 'Iris') : (PALETTES[i] || PALETTES[0])[0];
+      try { SG.saveLut('Entoptica · ' + nm, this.app.paletteColours(slot), ['entoptica']); save.textContent = 'Saved ✓'; } catch (e) { save.textContent = 'Save failed'; }
+      setTimeout(() => { save.textContent = 'Save to Iris'; }, 1800);
+    };
+    row.append(pick, rand, save);
+    // the select's Iris entry names the picked gradient
+    const opt = sel.options[PAL_IRIS];
+    this.irisLabels = this.irisLabels || [];
+    this.irisLabels.push(() => { const n = this.app.P[slot + '_irisn']; opt.textContent = n ? 'Iris · ' + n : 'Iris gradient'; });
+    return row;
   }
 
   onInput(c, v) {
@@ -140,7 +174,7 @@ export class UI {
     else if (c.t === 'check') I.inp.checked = !!P[k];
   }
 
-  syncAll() { for (const k in CONTROLS) this.sync(k); this.refreshNotes(); this.renderLayers(); this.syncMods(); }
+  syncAll() { for (const k in CONTROLS) this.sync(k); (this.irisLabels || []).forEach(f => f()); this.refreshNotes(); this.renderLayers(); this.syncMods(); }
 
   // ---------- layers panel ----------
   // Pipeline panel: Coordinates → Layers → Image chain → Post

@@ -1,5 +1,5 @@
 // Entoptica — parameter schema, palettes, presets, randomizer
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 
 export const BLENDS = ['Normal', 'Add', 'Screen', 'Multiply', 'Difference', 'Lighten', 'Overlay', 'Exclusion'];
 
@@ -17,7 +17,11 @@ export const PALETTES = [
   ['Plasma',   [.5, .5, .5], [.5, .5, .5], [1, 1, 1], [.0, .25, .75]],
   ['Mono',     [.5, .5, .5], [.5, .5, .5], [1, 1, 1], [0, 0, 0]],
 ];
-const PAL_OPTS = PALETTES.map(p => p[0]);
+// The last option is an Iris gradient (shared snicker02 library), picked per layer and stored
+// exactly in P[`${slot}_iris`] (base64 RGB x256) with its name in P[`${slot}_irisn`].
+export const PAL_IRIS = PALETTES.length;
+export const IRIS_SLOTS = ['dw', 'qc', 'rd', 'py', 'fr', 'pt', 'pc'];   // texture row order
+const PAL_OPTS = [...PALETTES.map(p => p[0]), 'Iris gradient'];
 
 export const MAP_TYPES = ['None', 'Droste spiral', 'Power zⁿ', 'Möbius (disk)', 'Blaschke', 'Exp', 'Log spiral',
   'Sin', 'Tan', 'Joukowski', 'Circle inversion', 'Twirl + ripple', 'Tunnel', 'Julia warp',
@@ -321,6 +325,7 @@ export function randomLFO() {
 export function defaults() {
   const P = { vx: 0, vy: 0, vz: 1, vr: 0, lay: [...LAYER_DEFAULT], mod: {}, co: 0, pp: [...PP_DEFAULT] };
   for (const k in CONTROLS) { const c = CONTROLS[k]; if (c.t !== 'button') P[k] = c.v; }
+  for (const s of IRIS_SLOTS) { P[s + '_iris'] = ''; P[s + '_irisn'] = ''; }
   return P;
 }
 
@@ -354,6 +359,8 @@ export function randomizeSection(P, secId) {
     if (c.t === 'select' && c.k.endsWith('_route')) { P[c.k] = Math.random() < .7 ? 0 : 1 + Math.floor(Math.random() * 3); continue; }
     if (c.t === 'select') {
       if (c.k.startsWith('m') && c.k.endsWith('_t')) P[c.k] = Math.random() < .45 ? 0 : 1 + Math.floor(Math.random() * (MAP_TYPES.length - 1));
+      // the Iris option only joins the draw for a layer that has a gradient picked
+      else if (c.k.endsWith('_pal') && !P[c.k.slice(0, -4) + '_iris']) P[c.k] = Math.floor(Math.random() * PAL_IRIS);
       else P[c.k] = Math.floor(Math.random() * c.opts.length);
       continue;
     }

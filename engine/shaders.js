@@ -41,7 +41,11 @@ vec3 rgb2hsv(vec3 c){
   float d = q.x-min(q.w,q.y); float e = 1.0e-10;
   return vec3(abs(q.z+(q.w-q.y)/(6.0*d+e)), d/(q.x+e), q.x);
 }
-vec3 cosPal(float t, vec3 a, vec3 b, vec3 c, vec3 d){ return a + b*cos(TAU*(c*t+d)); }
+uniform sampler2D uIris;   // Iris gradients, 256x7 (one row per layer slot); a palette with c.x = -1 reads row a.x
+vec3 cosPal(float t, vec3 a, vec3 b, vec3 c, vec3 d){
+  if(c.x < -0.5) return texture2D(uIris, vec2((fract(t + d.x)*255.0 + 0.5)/256.0, (a.x + 0.5)/7.0)).rgb;
+  return a + b*cos(TAU*(c*t+d));
+}
 `;
 
 // ---------- compose (sources → maps → symmetry) ----------

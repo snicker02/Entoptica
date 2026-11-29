@@ -106,6 +106,15 @@ Serve over HTTP (ES modules don't load from `file://`), e.g. `python3 -m http.se
 - **0.1.1** — starts clean: base image only, no effects (post defaults are neutral). New **Base image only** preset; the previous session is restorable via **↺ Last session** in the preset menu.
 - **0.1.0** — first release: 5 sources, 13 conformal maps, 8 symmetries, feedback, palette cycling, post, A/B morph, PNG/MP4/WebM export, phone layout.
 
+## Iris gradients
+
+Every layer's **Palette** select (and the Palette image-chain stage) has an Iris row under it:
+**Iris…** opens the shared [Iris](https://snicker02.github.io/Iris/) gradient library and
+**🎲 Iris** rolls a random gradient for that layer. Each layer keeps its own gradient, stored
+exactly in the settings (so links and saved JSON carry it), and selected as the
+`Iris · name` entry at the end of the list. Palette offset still slides it. **Save to Iris**
+writes that layer's current palette into the library. Since 0.7.0.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

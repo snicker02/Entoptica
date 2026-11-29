@@ -95,6 +95,7 @@ WebGL1, no dependencies, ES modules: `index.html`, `main.js`, `engine/` (`gl`, `
 Serve over HTTP (ES modules don't load from `file://`), e.g. `python3 -m http.server`.
 
 ## Changelog
+- **0.7.0** — **Iris gradients**: every palette select gets Iris… / 🎲 Iris / Save to Iris, with a per-layer gradient from the shared library sampled exactly (see *Iris gradients* above).
 - **0.6.0** — The **Pipeline** panel adds Coordinates (swap Symmetry ⇄ Maps, reorder map slots) and an **Image chain** (reorder Feedback / Palette / FX; Post always last) alongside the layer stack. Per-layer **Coordinates** routing: Symmetry + Maps, Symmetry only, Maps only, or Straight. FX now runs as its own pass. *Loop the whole chain* replaces *Palette inside loop*. Share links carry the new order and routing.
 - **0.5.0** — **Layers** panel: restack sources with ▲/▼, enable them, and jump to their settings. The warp field is now computed before compositing, so displacement works in any order. **LFO modulation** on every live slider: 7 waves, whole cycles per loop so loops stay seamless, live indicator dot, *Random LFOs* / *Clear all*. **🔗 Share links**: compressed settings in the URL hash, loaded on open.
 - **0.4.0** — Warp gets a **Wave type** selector with 12 bases. 11 new maps: Sinh, Tanh, Bulge/pinch, Flower, Sine ripple, Kali fold, Bipolar log, Newton (z³−1), Rational zⁿ + b/zⁿ, Log twist, Loxodromic. Each map's spin control animates it seamlessly over the loop.

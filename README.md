@@ -95,6 +95,7 @@ WebGL1, no dependencies, ES modules: `index.html`, `main.js`, `engine/` (`gl`, `
 Serve over HTTP (ES modules don't load from `file://`), e.g. `python3 -m http.server`.
 
 ## Changelog
+- **0.7.0** — **Iris gradients**: every palette select gets Iris… / 🎲 Iris / Save to Iris, with a per-layer gradient from the shared library sampled exactly (see *Iris gradients* above).
 - **0.6.0** — The **Pipeline** panel adds Coordinates (swap Symmetry ⇄ Maps, reorder map slots) and an **Image chain** (reorder Feedback / Palette / FX; Post always last) alongside the layer stack. Per-layer **Coordinates** routing: Symmetry + Maps, Symmetry only, Maps only, or Straight. FX now runs as its own pass. *Loop the whole chain* replaces *Palette inside loop*. Share links carry the new order and routing.
 - **0.5.0** — **Layers** panel: restack sources with ▲/▼, enable them, and jump to their settings. The warp field is now computed before compositing, so displacement works in any order. **LFO modulation** on every live slider: 7 waves, whole cycles per loop so loops stay seamless, live indicator dot, *Random LFOs* / *Clear all*. **🔗 Share links**: compressed settings in the URL hash, loaded on open.
 - **0.4.0** — Warp gets a **Wave type** selector with 12 bases. 11 new maps: Sinh, Tanh, Bulge/pinch, Flower, Sine ripple, Kali fold, Bipolar log, Newton (z³−1), Rational zⁿ + b/zⁿ, Log twist, Loxodromic. Each map's spin control animates it seamlessly over the loop.
@@ -105,6 +106,15 @@ Serve over HTTP (ES modules don't load from `file://`), e.g. `python3 -m http.se
 - **0.1.2** — fix: “Render one loop” MP4 had black frames interleaved (strobing); frames are now captured before the encoder yields. Feedback is now time-normalised (60 fps reference) so renders at 24/30/60 fps match the live preview.
 - **0.1.1** — starts clean: base image only, no effects (post defaults are neutral). New **Base image only** preset; the previous session is restorable via **↺ Last session** in the preset menu.
 - **0.1.0** — first release: 5 sources, 13 conformal maps, 8 symmetries, feedback, palette cycling, post, A/B morph, PNG/MP4/WebM export, phone layout.
+
+## Iris gradients
+
+Every layer's **Palette** select (and the Palette image-chain stage) has an Iris row under it:
+**Iris…** opens the shared [Iris](https://snicker02.github.io/Iris/) gradient library and
+**🎲 Iris** rolls a random gradient for that layer. Each layer keeps its own gradient, stored
+exactly in the settings (so links and saved JSON carry it), and selected as the
+`Iris · name` entry at the end of the list. Palette offset still slides it. **Save to Iris**
+writes that layer's current palette into the library. Since 0.7.0.
 
 ## License
 

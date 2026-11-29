@@ -2,7 +2,7 @@
 import { createGL, compile, makeTarget, freeTarget, makePingPong, freePingPong, pass, makeTex } from './engine/gl.js';
 import { VS, composeFS, FEEDBACK_FS, PALETTE_FS, BRIGHT_FS, BLUR_FS, POST_FS, FX_FS, COPY_FS } from './engine/shaders.js';
 import { Sims } from './engine/sims.js';
-import { VERSION, SCHEMA, CONTROLS, PALETTES, MAP_PARAMS, PRESETS, defaults, randomizeSection, rangeOf, normOrder, normPP, MAP_KEYS, modulatable, lfoValue, randomLFO, LAYER_INFO } from './engine/params.js';
+import { VERSION, SCHEMA, CONTROLS, PALETTES, PAL_IRIS, IRIS_SLOTS, MAP_PARAMS, PRESETS, defaults, randomizeSection, rangeOf, normOrder, normPP, MAP_KEYS, modulatable, lfoValue, randomLFO, LAYER_INFO } from './engine/params.js';
 import { encodeState, decodeState, copyText } from './engine/share.js';
 import { UI } from './engine/ui.js';
 import { createH264, hasWebCodecs, pickRecorderMime, startMediaRecorder, download } from './engine/video.js';
@@ -423,7 +423,39 @@ class App {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
   }
   tau() { const L = Math.max(.5, this.P.mo_loop); return ((this.time % L) / L) * TAU; }
-  pal(i, off) { const p = PALETTES[i | 0] || PALETTES[0]; return [...p[1], ...p[2], ...p[3], ...p[4]].map((v, j) => j >= 9 ? v + off : v); }
+  pal(i, off, slot) {
+    // an Iris palette is flagged to cosPal() with c = -1; a = texture row, d = offset
+    if ((i | 0) === PAL_IRIS && slot && this.irisRow(slot) >= 0) { const r = this.irisRow(slot); return [r, 0, 0, 0, 0, 0, -1, -1, -1, off, off, off]; }
+    const p = PALETTES[i | 0] || PALETTES[0]; return [...p[1], ...p[2], ...p[3], ...p[4]].map((v, j) => j >= 9 ? v + off : v);
+  }
+
+  // Iris gradients: one 256x7 texture, a row per layer slot, rebuilt when any slot's gradient changes
+  irisRow(slot) { this.syncIris(); return this.irisOk[slot] ? IRIS_SLOTS.indexOf(slot) : -1; }
+  syncIris() {
+    const P = this.P, key = IRIS_SLOTS.map(s => P[s + '_iris'] || '').join('|');
+    if (key === this.irisKey && this.irisTex) return;
+    const gl = this.gl, data = new Uint8Array(256 * 7 * 4);
+    this.irisOk = {};
+    IRIS_SLOTS.forEach((s, row) => {
+      let b = null;
+      try { const t = atob(P[s + '_iris'] || ''); if (t.length === 768) b = t; } catch (e) { /* not a gradient */ }
+      if (!b) return;
+      this.irisOk[s] = true;
+      for (let i = 0; i < 256; i++) { const o = (row * 256 + i) * 4; data[o] = b.charCodeAt(i * 3); data[o + 1] = b.charCodeAt(i * 3 + 1); data[o + 2] = b.charCodeAt(i * 3 + 2); data[o + 3] = 255; }
+    });
+    if (!this.irisTex) this.irisTex = makeTex(gl, 256, 7, gl.UNSIGNED_BYTE, true, false, data);
+    else { gl.bindTexture(gl.TEXTURE_2D, this.irisTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 7, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); }
+    this.irisKey = key;
+  }
+  // 256 colours of a slot's palette, for Save to Iris (cosine palettes are drawn straight to the screen, no gamma)
+  paletteColours(slot) {
+    const P = this.P, i = P[slot + '_pal'] | 0;
+    if (i === PAL_IRIS && this.irisRow(slot) >= 0) {
+      const b = atob(P[slot + '_iris']); return Array.from({ length: 256 }, (_, k) => [b.charCodeAt(k * 3), b.charCodeAt(k * 3 + 1), b.charCodeAt(k * 3 + 2)]);
+    }
+    const p = PALETTES[i] || PALETTES[0];
+    return Array.from({ length: 256 }, (_, k) => [0, 1, 2].map(ch => Math.round(255 * Math.max(0, Math.min(1, p[1][ch] + p[2][ch] * Math.cos(2 * Math.PI * (p[3][ch] * k / 256 + p[4][ch])))))));
+  }
 
   composeUniforms(u, bind, E, tau, W, H) {
     const gl = this.gl;
@@ -443,8 +475,9 @@ class App {
     const sm = this.A.sy_mode | 0, folds = Math.round(E.sy_n);
     const sspin = E.sy_spin * tau / ((sm === 3 || sm === 4) ? folds : 1);
     gl.uniform4f(u.uSym, folds, E.sy_rot * DEG + sspin, E.sy_cell, 0);
-    gl.uniform3fv(u.uPal, new Float32Array([...this.pal(E.dw_pal, E.dw_off), ...this.pal(E.qc_pal, E.qc_off), ...this.pal(E.rd_pal, E.rd_off),
-      ...this.pal(E.py_pal, E.py_off), ...this.pal(E.fr_pal, E.fr_off), ...this.pal(E.pt_pal, E.pt_off)]));
+    gl.uniform3fv(u.uPal, new Float32Array([...this.pal(E.dw_pal, E.dw_off, 'dw'), ...this.pal(E.qc_pal, E.qc_off, 'qc'), ...this.pal(E.rd_pal, E.rd_off, 'rd'),
+      ...this.pal(E.py_pal, E.py_off, 'py'), ...this.pal(E.fr_pal, E.fr_off, 'fr'), ...this.pal(E.pt_pal, E.pt_off, 'pt')]));
+    this.syncIris(); bind('uIris', this.irisTex);
     gl.uniform4f(u.uBl, E.ph_bl, E.dw_bl, E.qc_bl, E.rd_bl);
     gl.uniform4f(u.uBl2, E.py_bl, E.fr_bl, E.pt_bl, 0);
     bind('uPhoto', this.photoTex);
@@ -499,7 +532,8 @@ class App {
           bind('uImg', src.tex); gl.uniform2f(u.uRes, W, H);
           gl.uniform4f(u.uPc, E.pc_amt, E.pc_off + E.pc_cyc * tau / TAU, E.pc_bands, E.pc_src);
           gl.uniform1f(u.uPost, E.pc_post);
-          gl.uniform3fv(u.uPP, new Float32Array(this.pal(E.pc_pal, 0)));
+          gl.uniform3fv(u.uPP, new Float32Array(this.pal(E.pc_pal, 0, 'pc')));
+          this.syncIris(); bind('uIris', this.irisTex);
         });
         cur = T.pal;
       } else if (st === 'fx' && fxActive) {

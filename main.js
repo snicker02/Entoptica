@@ -106,14 +106,15 @@ class App {
     if (this.hist.length > 120) this.hist.shift();
     this.hi = this.hist.length - 1;
     this.save();
+    window.__kit?.syncHistory();
   }
   save() { clearTimeout(this._sv); this._sv = setTimeout(() => { try { localStorage.setItem(LS + 'state', JSON.stringify(this.P)); } catch (e) { /* quota */ } }, 300); }
   restore(s) {
     const o = JSON.parse(s); this.P = Object.assign(defaults(), o);
     this.ui.syncAll(); this.applyStruct(false); this.save();
   }
-  undo() { if (this.hi > 0) { this.hi--; this.restore(this.hist[this.hi]); } }
-  redo() { if (this.hi < this.hist.length - 1) { this.hi++; this.restore(this.hist[this.hi]); } }
+  undo() { if (this.hi > 0) { this.hi--; this.restore(this.hist[this.hi]); } window.__kit?.syncHistory(); }
+  redo() { if (this.hi < this.hist.length - 1) { this.hi++; this.restore(this.hist[this.hi]); } window.__kit?.syncHistory(); }
   paramsChanged(k) {
     if (k === 'rs') this.resize();
     if (/^(sy_mode|m\d_t|fb_amt|fb_loop|pc_amt|pc_post|fx_|\w\w_route)/.test(k)) { clearTimeout(this._rl); this._rl = setTimeout(() => this.ui.renderLayers(), 120); }
@@ -603,9 +604,14 @@ class App {
   // ---------- export ----------
   // render the current frame offscreen at a PNG size index (0 = view size) → 2D canvas
   renderCanvas(sizeIdx) {
-    const gl = this.gl, sz = ['View', 2048, 4096, 8192][sizeIdx | 0];
+    const sz = ['View', 2048, 4096, 8192][sizeIdx | 0];
     let W = this.T.W, H = this.T.H;
     if (sz !== 'View') { const s = Math.min(sz, this.core.caps.maxOut, 4096 * 2) / Math.max(W, H); W = Math.round(W * s / 2) * 2; H = Math.round(H * s / 2) * 2; }
+    return this.renderAt(W, H);
+  }
+  // the current frame at W × H (shrunk to the GPU's limit if needed; the caller scales it up)
+  renderAt(W, H) {
+    const gl = this.gl;
     const lim = Math.min(this.core.caps.maxOut, 8192);
     if (Math.max(W, H) > lim) { const s = lim / Math.max(W, H); W = Math.floor(W * s / 2) * 2; H = Math.floor(H * s / 2) * 2; }
     let T;

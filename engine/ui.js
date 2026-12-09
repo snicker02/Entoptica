@@ -1,4 +1,4 @@
-// Entoptica — panel builder, dual sidebars (desktop), phone tabs, confirm-before-apply
+// Entoptica — panel builder and confirm-before-apply (the layout is snicker-kit's: see kit-glue.js)
 import { SCHEMA, CONTROLS, rangeOf, modulatable, LFO_WAVES, LAYER_INFO, BLENDS, normOrder, normPP, PP_INFO, ROUTES, SYM_TYPES, MAP_TYPES, PALETTES, PAL_IRIS } from './params.js';
 
 const LS = 'entoptica.';
@@ -6,9 +6,6 @@ const fmt = (v, step) => step >= 1 ? String(Math.round(v)) : (+v).toFixed(step <
 
 // Sections that live in the left sidebar on wide screens (the sources)
 export const LEFT_SECTIONS = ['layers', 'photo', 'warp', 'quasi', 'fractal', 'pattern', 'rd', 'phys'];
-// Below this width both sidebars would crush the view, so everything merges into the right one
-const SPLIT_MQ = '(min-width: 1100px)';
-const TAB_MQ = '(max-width: 760px), (max-height: 500px) and (orientation: landscape)';
 
 export class UI {
   constructor(panel, app) {
@@ -32,7 +29,7 @@ export class UI {
       const h = document.createElement('h2');
       h.innerHTML = `<span class="ttl">${sec.title}</span>`;
       if (!['motion', 'out'].includes(sec.id)) {
-        const tools = document.createElement('span'); tools.className = 'sectools';
+        const tools = document.createElement('div'); tools.className = 'sectools';
         const dice = document.createElement('button'); dice.className = 'mini'; dice.textContent = '🎲'; dice.title = 'Randomize this section';
         dice.onclick = (e) => { e.stopPropagation(); this.app.randomizeSection(sec.id); };
         const lk = document.createElement('label'); lk.className = 'lock'; lk.title = 'Lock: global randomize skips this section';
@@ -41,9 +38,9 @@ export class UI {
         cb.onchange = () => localStorage.setItem(LS + 'lock.' + sec.id, cb.checked ? '1' : '0');
         lk.append(cb, document.createTextNode('lock'));
         this.locks[sec.id] = cb;
-        tools.append(dice, lk); h.append(tools);
-      }
-      el.append(h);
+        tools.append(dice, lk); tools.dataset.sk = 'keep';
+        el.append(h, tools);   // under the heading (snicker-kit hides section headings inside palettes)
+      } else el.append(h);
       const note = document.createElement('div'); note.className = 'note'; note.dataset.note = sec.id; el.append(note);
       let row = null;
       for (const c of sec.ctl) {
@@ -96,6 +93,8 @@ export class UI {
         if (!wrap) continue;
         if (c.struct) wrap.classList.add('struct');
         el.append(wrap);
+        // the LFO editor sits after its slider row, so it stays visible when snicker-kit turns the row into a field
+        const edx = wrap.querySelector(':scope > .lfoed'); if (edx) { edx.dataset.sk = 'keep'; el.append(edx); }
       }
       this.sections[sec.id] = el;
     }
@@ -180,7 +179,7 @@ export class UI {
   // Pipeline panel: Coordinates → Layers → Image chain → Post
   renderLayers() {
     const sec = this.sections.layers; if (!sec) return;
-    let box = sec.querySelector('.layers'); if (!box) { box = document.createElement('div'); box.className = 'layers'; sec.append(box); }
+    let box = sec.querySelector('.layers'); if (!box) { box = document.createElement('div'); box.className = 'layers'; box.dataset.sk = 'keep'; sec.append(box); }
     const P = this.app.P, A = this.app.A || P;
     box.innerHTML = '';
     const group = (title, hint) => {
@@ -249,7 +248,7 @@ export class UI {
     row(gi, { name: 'Post', info: 'always last', jump: 'post', fixed: '⤓' });
   }
   jumpTo(secId) {
-    if (document.body.classList.contains('tabbed')) { this.openTab(secId); return; }
+    if (window.__kit) { window.__kit.openSection(secId); return; }
     const el = this.sections[secId]; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -291,7 +290,7 @@ export class UI {
     for (const k in this.inputs) {
       const I = this.inputs[k]; if (!I || !I.ed) continue;
       const on = !!mods[k];
-      I.ed.parentElement.classList.toggle('modded', on);
+      ((I.inp && I.inp.closest('.ctl')) || I.ed.parentElement).classList.toggle('modded', on);
       if (!on) { I.ed.hidden = true; I.ed.innerHTML = ''; I.bar.style.display = 'none'; continue; }
       I.bar.style.display = '';
       if (!I.ed.hidden || !I.ed.childElementCount) this.buildEditor(k);
@@ -312,44 +311,9 @@ export class UI {
   }
   refreshNotes() { this.app.updateNotes?.(this); }
 
-  // ---------- layout: split sidebars on wide screens, merged + tabs on phones ----------
+  // ---------- layout: snicker-kit (ui/kit-glue.js) shows each section as a palette (desktop) or a tab (phones) ----------
   initLayout() {
-    this.tabbar = document.getElementById('tabstrip');
-    const tabMQ = window.matchMedia(TAB_MQ), splitMQ = window.matchMedia(SPLIT_MQ);
-    const upd = () => {
-      const tabbed = tabMQ.matches;
-      document.body.classList.toggle('tabbed', tabbed);
-      const merged = tabbed || !splitMQ.matches;
-      if (merged !== this.merged) this.place(merged);
-      this.buildTabs();
-      this.app.onLayout?.();
-    };
-    for (const mq of [tabMQ, splitMQ]) mq.addEventListener ? mq.addEventListener('change', upd) : mq.addListener(upd);
-    this.merged = null;
-    upd();
-  }
-  buildTabs() {
-    const bar = this.tabbar; if (!bar) return;
-    bar.innerHTML = '';
-    const secs = this.allSections().filter(s => s.style.display !== 'none');
-    let cur = localStorage.getItem(LS + 'tab');
-    if (!secs.some(s => s.dataset.sec === cur)) cur = secs[0]?.dataset.sec;
-    for (const s of secs) {
-      const b = document.createElement('button'); b.className = 'tabpill';
-      b.textContent = s.querySelector('h2 .ttl').textContent;
-      b.dataset.sec = s.dataset.sec;
-      b.onclick = () => this.openTab(s.dataset.sec);
-      bar.append(b);
-    }
-    this.openTab(cur, true);
-  }
-  openTab(id, quiet) {
-    for (const s of this.allSections()) s.classList.toggle('tabon', s.dataset.sec === id);
-    for (const b of this.tabbar.querySelectorAll('.tabpill')) {
-      const on = b.dataset.sec === id; b.classList.toggle('on', on);
-      if (on && !quiet) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-    localStorage.setItem(LS + 'tab', id);
-    if (document.body.classList.contains('tabbed')) this.panel.scrollTop = 0;
+    this.place(true);
+    this.app.onLayout?.();
   }
 }

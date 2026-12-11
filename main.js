@@ -46,14 +46,14 @@ class App {
     this.fpsAcc = 0; this.fpsN = 0;
 
     const gl = this.gl;
-    this.pFb = compile(gl, VS, FEEDBACK_FS, 'feedback');
-    this.pPal = compile(gl, VS, PALETTE_FS, 'palette');
-    this.pBright = compile(gl, VS, BRIGHT_FS, 'bright');
-    this.pBlur = compile(gl, VS, BLUR_FS, 'blur');
-    this.pPost = compile(gl, VS, POST_FS, 'post');
-    this.pFx = compile(gl, VS, FX_FS, 'fx');
-    this.pCopy = compile(gl, VS, COPY_FS, 'copy');
-    this.pComp = null; this.compKey = '';
+    this.initPrograms();
+    // GPU context loss (phones reclaim it when the tab is backgrounded): pause, then rebuild on restore
+    this.glLost = false;
+    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.glLost = true; });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      try { this.restoreGL(); this.glLost = false; }
+      catch (e) { console.error(e); this.toast('Could not restore WebGL: ' + e.message); }
+    });
 
     this.photoTex = makeTex(gl, 1, 1, gl.UNSIGNED_BYTE, true, false, new Uint8Array([128, 128, 128, 255]));
     this.photoAsp = 1; this.video = null; this.camStream = null;
@@ -72,6 +72,34 @@ class App {
     this.resize();
     addEventListener('keydown', (e) => this.onKey(e));
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  initPrograms() {
+    const gl = this.gl;
+    this.pFb = compile(gl, VS, FEEDBACK_FS, 'feedback');
+    this.pPal = compile(gl, VS, PALETTE_FS, 'palette');
+    this.pBright = compile(gl, VS, BRIGHT_FS, 'bright');
+    this.pBlur = compile(gl, VS, BLUR_FS, 'blur');
+    this.pPost = compile(gl, VS, POST_FS, 'post');
+    this.pFx = compile(gl, VS, FX_FS, 'fx');
+    this.pCopy = compile(gl, VS, COPY_FS, 'copy');
+    this.pComp = null; this.compKey = '';
+  }
+  // Every GL object died with the context: rebuild programs, textures, simulations and targets
+  // at the current size, re-upload the source image, and keep all settings as they are.
+  restoreGL() {
+    this.core = createGL(this.canvas); this.gl = this.core.gl;
+    const gl = this.gl;
+    this.initPrograms();
+    this.photoTex = makeTex(gl, 1, 1, gl.UNSIGNED_BYTE, true, false, new Uint8Array([128, 128, 128, 255]));
+    if (this.photoSrc) this.uploadPhoto(this.photoSrc);
+    this.irisTex = null; this.irisKey = null;
+    this.sims = new Sims(this.core);
+    this.T = this.makeTargets(this.canvas.width, this.canvas.height, true);
+    const A = this.A, S = this.sims;
+    if (A.rd_on && S.rdOk) S.ensureRD(RD_SIZES[A.rd_res], this.P, this.photoTex);
+    if (A.py_on && S.pyOk) S.ensurePY(PY_SIDES[A.py_n], PY_TRAILS[A.py_res], this.P);
+    this.rebuildCompose();
   }
 
   // ---------- state ----------
@@ -239,6 +267,7 @@ class App {
 
   // ---------- media ----------
   uploadPhoto(src) {
+    this.photoSrc = src;
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.photoTex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -587,7 +616,7 @@ class App {
 
   frame(now) {
     const dt = Math.min(.1, (now - this.last) / 1000); this.last = now;
-    if (!this.offline) {
+    if (!this.offline && !this.glLost) {
       this.advance(dt);
       this.renderLive(dt);
       if (this.live && this.live.enc) this.live.enc.addCanvasSync(this.canvas, (now - this.live.t0) * 1000, dt * 1e6);

@@ -1,5 +1,5 @@
 // Entoptica — parameter schema, palettes, presets, randomizer
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 export const BLENDS = ['Normal', 'Add', 'Screen', 'Multiply', 'Difference', 'Lighten', 'Overlay', 'Exclusion'];
 
@@ -25,7 +25,8 @@ const PAL_OPTS = [...PALETTES.map(p => p[0]), 'Iris gradient'];
 
 export const MAP_TYPES = ['None', 'Droste spiral', 'Power zⁿ', 'Möbius (disk)', 'Blaschke', 'Exp', 'Log spiral',
   'Sin', 'Tan', 'Joukowski', 'Circle inversion', 'Twirl + ripple', 'Tunnel', 'Julia warp',
-  'Sinh', 'Tanh', 'Bulge / pinch', 'Flower', 'Sine ripple', 'Kali fold', 'Bipolar log', 'Newton (z³−1)', 'Rational zⁿ + b/zⁿ', 'Log twist', 'Loxodromic'];
+  'Sinh', 'Tanh', 'Bulge / pinch', 'Flower', 'Sine ripple', 'Kali fold', 'Bipolar log', 'Newton (z³−1)', 'Rational zⁿ + b/zⁿ', 'Log twist', 'Loxodromic',
+  'Image warp', 'De Jong attractor', 'Clifford attractor', 'Svensson attractor', 'Bedhead attractor'];
 // [a range, b range, a default, b default, a label, b label, a step, b step]
 export const MAP_PARAMS = [
   [[0, 1], [0, 1], 0, 0, 'a', 'b', .01, .01],
@@ -53,6 +54,11 @@ export const MAP_PARAMS = [
   [[1, 6], [-1.5, 1.5], 2, .5, 'n', 'b', 1, .01],                        // 22 rational
   [[-6, 6], [.4, 1.6], 2, 1, 'twist', 'radial', .01, .01],               // 23 log twist
   [[-1.5, 1.5], [-3.1416, 3.1416], .5, .8, 'expand', 'turn', .01, .01],  // 24 loxodromic
+  [[1, 8], [-2, 2], 3, .25, 'iters', 'drive', 1, .01],                    // 25 image warp (photo colours push the coordinates)
+  [[1, 8], [-1, 1], 3, 0, 'iters', 'morph', 1, .01],                     // 26 De Jong attractor
+  [[1, 8], [-1, 1], 3, 0, 'iters', 'morph', 1, .01],                     // 27 Clifford attractor
+  [[1, 8], [-1, 1], 3, 0, 'iters', 'morph', 1, .01],                     // 28 Svensson attractor
+  [[1, 8], [-1, 1], 3, 0, 'iters', 'morph', 1, .01],                     // 29 Bedhead attractor
 ];
 
 export const SYM_TYPES = ['None', 'Mirror X', 'Mirror XY', 'Kaleidoscope', 'Rotational', 'Square tile (p4m)', 'Hex tile', 'Inversion mirror'];

@@ -497,7 +497,7 @@ class App {
       let rot = spin, sh = 0;
       if (t === 1) { rot = 0; sh = E[`m${n}_spin`] * Math.log(Math.max(1.01, a)) * tau / TAU; }
       else if (t === 4) { rot = 0; sh = spin / Math.max(1, Math.round(a)); }
-      else if ([11, 13, 17, 18, 19, 23, 24].includes(t)) { rot = 0; sh = spin; }   // spin drives the map's own phase (seamless per loop)
+      else if ([11, 13, 17, 18, 19, 23, 24, 25, 26, 27, 28, 29].includes(t)) { rot = 0; sh = spin; }   // spin drives the map's own phase (seamless per loop)
       else if (t === 12) { rot = 0; sh = E[`m${n}_spin`] * tau / Math.PI * 2; }
       M.set([E[`m${n}_sc`], E[`m${n}_rot`] * DEG, a, b, rot, sh, 0, 0], i * 8);
     }

@@ -87,8 +87,29 @@ function mapCode(type, i) {
     case 23: return pre + `{ float r = length(z) + 1e-6; z = crot(z, ${P}.z*log(r) + ${Q}.y) * pow(r, ${P}.w - 1.0); }\n`;
     case 24: return pre + `{ vec2 w = cdiv(z - vec2(1.0,0.0), z + vec2(1.0,0.0));
   w = cmul(w, cexp(vec2(${P}.z, ${P}.w + ${Q}.y))); z = cdiv(vec2(1.0,0.0) + w, vec2(1.0,0.0) - w); }\n`;
+    case 25: return `{ float n = floor(${P}.z+0.5); vec2 sc = vec2(cos(${P}.y), sin(${P}.y)) * ${P}.x;
+  for (int k=0;k<8;k++){ if (float(k) >= n) break; vec3 s = texture2D(uPhoto, photoUV(z)).rgb;
+    z = cmul(z, sc) + crot(s.rg - 0.5, ${Q}.y) * ${P}.w; } }\n`;
+    case 26: case 27: case 28: case 29: return pre + attractorCode(type, P, Q);
     default: return '';
   }
+}
+
+// Strange-attractor remaps (De Jong, Clifford, Svensson, Bedhead): the attractor's map is iterated
+// on the coordinates. 'morph' nudges A and C; spin walks A and D round a small circle (seamless per loop).
+const ATTRACTOR_ABCD = { 26: [1.4, -2.3, 1.0, -1.3], 27: [-1.4, 1.6, 1.0, 0.7], 28: [1.4, 1.56, 1.4, -2.3], 29: [0.9, -1.0, -1.5, 0.0] };
+function attractorCode(type, P, Q) {
+  const [a, b, c, d] = ATTRACTOR_ABCD[type].map(v => v.toFixed(3));
+  const step = {
+    26: 'vec2(sin(A*z.y) - cos(B*z.x), sin(C*z.x) - cos(D*z.y))',
+    27: 'vec2(sin(A*z.y) + C*cos(A*z.x), sin(B*z.x) + D*cos(B*z.y))',
+    28: 'vec2(D*sin(A*z.x) - sin(B*z.y), C*cos(A*z.x) + cos(B*z.y))',
+    29: 'vec2(sin(z.x*z.y/Bs)*z.y + cos(A*z.x - z.y), z.x + sin(z.y/Bs))',
+  }[type];
+  return `{ float n = floor(${P}.z+0.5);
+  float A = ${a} + 0.5*${P}.w + 0.25*sin(${Q}.y), B = ${b}, C = ${c} + 0.5*${P}.w, D = ${d} + 0.25*(1.0 - cos(${Q}.y));
+  float Bs = B < 0.0 ? min(B, -0.1) : max(B, 0.1);
+  for (int k=0;k<8;k++){ if (float(k) >= n) break; z = ${step}; } z *= 0.6; }\n`;
 }
 
 function symCode(mode) {
@@ -300,6 +321,8 @@ vec3 blendMode(vec3 c, vec3 s, float m){
   return c + s - 2.0*c*s;
 }
 vec3 layer(vec3 c, vec3 s, float op, float m){ return mix(c, blendMode(c, s, m), op); }
+// Where a scene point lands on the photo (same placement as the Photo layer, mirrored at the edges)
+vec2 photoUV(vec2 z){ vec2 zp = crot(z - uPhT.xy, -uPhT.z) / max(abs(uPh.y), 1e-3) * uPhFlip; return mirror(zp * uPhAsp * 0.5 + 0.5); }
 
 float vnoise(vec2 p){
   vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);

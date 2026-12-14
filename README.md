@@ -1,4 +1,4 @@
-# Entoptica v0.6.0
+# Entoptica v1.1.1
 
 *Entoptic phenomena are visual effects whose source is within the eye itself: phosphenes, form constants, the shimmer behind closed eyelids.*
 
@@ -7,7 +7,7 @@ A psychedelic image engine built as a layer pipeline. Every stage can be stacked
 ```
 SYMMETRY ⇄ MAPS (per-layer routing) ──► LAYERS (your order) ──► FEEDBACK / PALETTE / FX (your order) ──► POST
 photo/video/camera   4-slot stack     8 modes      zoom/rotate/hue   cosine palettes    bloom, chroma,
-domain warp          (13 maps)                     4 blend modes     luma/hue index     edge glow, grain
+domain warp          (29 maps)                     4 blend modes     luma/hue index     edge glow, grain
 quasicrystal                                                         posterize          vignette, tone
 reaction-diffusion
 physarum
@@ -54,8 +54,11 @@ Waves run a whole number of cycles per loop, so **Render one loop** stays seamle
 ## Share links
 **🔗 Link** copies a URL that recreates the current look. It contains only the settings that differ from the defaults, deflate-compressed into the `#s=` hash. That includes layer order, LFOs, view, maps and everything else except device/output preferences. Your own photo isn't included; whoever opens the link sees the test card until they load an image. Opening a link applies it once, then clears the hash, so a refresh returns to a clean start. ↺ Last session is still available.
 
-## Map stack (4 slots, 24 maps)
+## Map stack (4 slots, 29 maps)
 Droste spiral (seamless, integer strands), power zⁿ, Möbius disk automorphism, Blaschke product, exp, log spiral, sin, tan, sinh, tanh, Joukowski, circle inversion, bipolar log, loxodromic Möbius, log twist, rational zⁿ + b/zⁿ, Newton (z³−1) iteration, Julia warp, Kali fold, twirl + ripple, sine ripple, bulge/pinch, flower, tunnel.
+
+- **Image warp**: the photo's own colours push the coordinates, over 1–8 rounds (*iters*, *drive*). Every layer is pulled along the image's colour field, so the photo can smear through itself or steer a fractal. Spin turns the push direction once per loop.
+- **Attractor remaps**: De Jong, Clifford, Svensson and Bedhead. Each iterates its attractor map on the coordinates (*iters*). *Morph* shifts the coefficients, and spin moves them round a small circle so loops stay seamless.
 
 ## Symmetry
 Mirror X, mirror XY, kaleidoscope (dihedral), rotational, square p4m tiling, hex tiling, and inversion mirror.
@@ -95,7 +98,8 @@ WebGL1, no dependencies, ES modules: `index.html`, `main.js`, `engine/` (`gl`, `
 Serve over HTTP (ES modules don't load from `file://`), e.g. `python3 -m http.server`.
 
 ## Changelog
-- **1.0.1** — Survives GPU context loss: programs, simulations, render targets and the source image are rebuilt when the browser restores the context (common on phones after switching apps); settings are kept.
+- **1.1.1** — Survives GPU context loss: programs, simulations, render targets and the source image are rebuilt when the browser restores the context (common on phones after switching apps); settings are kept.
+- **1.1.0** — 5 new maps, ported from the retired Moshiscape: **Image warp** (photo colours drive the coordinates) and four strange-attractor remaps (**De Jong**, **Clifford**, **Svensson**, **Bedhead**).
 - **1.0.0** — Desktop runs on snicker-kit, the shared snicker02 control system loaded from snicker02.github.io: a section rail on the left, each panel section is a floating palette beside the artwork (compact scrub fields, starred settings, search), and a standard top bar (Theme, Open, Export, Undo/Redo, Random, Reset, app buttons, Shelf, Fullscreen, Help). Export saves any width × height or a size preset as PNG, JPG or WebP. Phones use the kit's docked view with tabs, which replaces the app's own phone tabs. Presets are in the top bar's Presets menu; Apply (when Confirm changes is on), Play, Drag mode and Link sit beside them. Each slider's ~ LFO switch stays inside its field, and the LFO editor opens under it. A section's 🎲 and lock sit at the top of its palette.
 - **0.7.0** — **Iris gradients**: every palette select gets Iris… / 🎲 Iris / Save to Iris, with a per-layer gradient from the shared library sampled exactly (see *Iris gradients* above).
 - **0.6.0** — The **Pipeline** panel adds Coordinates (swap Symmetry ⇄ Maps, reorder map slots) and an **Image chain** (reorder Feedback / Palette / FX; Post always last) alongside the layer stack. Per-layer **Coordinates** routing: Symmetry + Maps, Symmetry only, Maps only, or Straight. FX now runs as its own pass. *Loop the whole chain* replaces *Palette inside loop*. Share links carry the new order and routing.

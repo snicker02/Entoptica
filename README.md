@@ -1,4 +1,4 @@
-# Entoptica v1.1.0
+# Entoptica v1.1.1
 
 *Entoptic phenomena are visual effects whose source is within the eye itself: phosphenes, form constants, the shimmer behind closed eyelids.*
 
@@ -98,6 +98,7 @@ WebGL1, no dependencies, ES modules: `index.html`, `main.js`, `engine/` (`gl`, `
 Serve over HTTP (ES modules don't load from `file://`), e.g. `python3 -m http.server`.
 
 ## Changelog
+- **1.1.1** — Survives GPU context loss: programs, simulations, render targets and the source image are rebuilt when the browser restores the context (common on phones after switching apps); settings are kept.
 - **1.1.0** — 5 new maps, ported from the retired Moshiscape: **Image warp** (photo colours drive the coordinates) and four strange-attractor remaps (**De Jong**, **Clifford**, **Svensson**, **Bedhead**).
 - **1.0.0** — Desktop runs on snicker-kit, the shared snicker02 control system loaded from snicker02.github.io: a section rail on the left, each panel section is a floating palette beside the artwork (compact scrub fields, starred settings, search), and a standard top bar (Theme, Open, Export, Undo/Redo, Random, Reset, app buttons, Shelf, Fullscreen, Help). Export saves any width × height or a size preset as PNG, JPG or WebP. Phones use the kit's docked view with tabs, which replaces the app's own phone tabs. Presets are in the top bar's Presets menu; Apply (when Confirm changes is on), Play, Drag mode and Link sit beside them. Each slider's ~ LFO switch stays inside its field, and the LFO editor opens under it. A section's 🎲 and lock sit at the top of its palette.
 - **0.7.0** — **Iris gradients**: every palette select gets Iris… / 🎲 Iris / Save to Iris, with a per-layer gradient from the shared library sampled exactly (see *Iris gradients* above).

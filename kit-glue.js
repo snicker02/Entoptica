@@ -49,7 +49,7 @@ function start() {
   const ps = $('preset');
   const presets = [...ps.options].filter((o) => o.value).map((o) => ({ name: o.textContent, run: () => { ps.value = o.value; ps.dispatchEvent(new Event('change')); } }));
   const kit = window.SnickerKit.create({
-    app: 'Entoptica', version: '1.0.0',
+    app: 'Entoptica', version: '1.0.1',
     viewer: $('view'),
     sections,
     presets, presetFiles: false,

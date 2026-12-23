@@ -5,6 +5,8 @@ import { Sims } from './engine/sims.js';
 import { VERSION, SCHEMA, CONTROLS, PALETTES, PAL_IRIS, IRIS_SLOTS, MAP_PARAMS, PRESETS, defaults, randomizeSection, rangeOf, normOrder, normPP, MAP_KEYS, modulatable, lfoValue, randomLFO, LAYER_INFO } from './engine/params.js';
 import { encodeState, decodeState, copyText } from './engine/share.js';
 import { UI } from './engine/ui.js';
+import { withPhoto } from './engine/evolve.js';
+import { OnPicture } from './ui/onpicture.js';
 import { createH264, hasWebCodecs, pickRecorderMime, startMediaRecorder, download } from './engine/video.js';
 
 const LS = 'entoptica.';
@@ -56,11 +58,12 @@ class App {
     });
 
     this.photoTex = makeTex(gl, 1, 1, gl.UNSIGNED_BYTE, true, false, new Uint8Array([128, 128, 128, 255]));
-    this.photoAsp = 1; this.video = null; this.camStream = null;
+    this.photoAsp = 1; this.video = null; this.camStream = null; this.ownPhoto = false;
     this.setTestCard();
 
     this.sims = new Sims(this.core);
     this.ui = new UI($('panel'), this);
+    this.pic = new OnPicture(this);
     this.wireHeader();
     this.wireInput();
     this.applyStruct(true);
@@ -83,7 +86,7 @@ class App {
     this.pPost = compile(gl, VS, POST_FS, 'post');
     this.pFx = compile(gl, VS, FX_FS, 'fx');
     this.pCopy = compile(gl, VS, COPY_FS, 'copy');
-    this.pComp = null; this.compKey = '';
+    this.pComp = null; this.progs = new Map();   // composers by what is in them
   }
   // Every GL object died with the context: rebuild programs, textures, simulations and targets
   // at the current size, re-upload the source image, and keep all settings as they are.
@@ -111,21 +114,27 @@ class App {
     this.rebuildCompose();
     this.ui.setPending(false);
   }
-  rebuildCompose() {
-    const A = this.A, S = this.sims;
+  // the composer for a look (P) and its applied structure (A), compiled once and kept
+  composer(P, A) {
+    const S = this.sims;
     const spec = {
       ph: !!A.ph_on, dw: !!A.dw_on, qc: !!A.qc_on, rd: !!A.rd_on && S.rdOk, py: !!A.py_on && S.pyOk, fr: !!A.fr_on, pt: !!A.pt_on,
-      dwOct: A.dw_oct, dwIter: A.dw_iter, dwBasis: A.dw_wave | 0, order: normOrder(this.P.lay), co: this.P.co ? 1 : 0,
+      dwOct: A.dw_oct, dwIter: A.dw_iter, dwBasis: A.dw_wave | 0, order: normOrder(P.lay), co: P.co ? 1 : 0,
       routes: { ph: A.ph_route | 0, dw: A.dw_route | 0, qc: A.qc_route | 0, rd: A.rd_route | 0, py: A.py_route | 0, fr: A.fr_route | 0, pt: A.pt_route | 0 },
       maps: [A.m1_t, A.m2_t, A.m3_t, A.m4_t].map(v => v | 0), sym: A.sy_mode | 0,
     };
     const key = JSON.stringify(spec);
-    if (key === this.compKey && this.pComp) return;
-    try {
-      const p = compile(this.gl, VS, composeFS(spec), 'compose');
-      if (this.pComp) this.gl.deleteProgram(this.pComp.prog);
-      this.pComp = p; this.compKey = key;
-    } catch (e) { console.error(e); this.toast('Shader error: ' + e.message.slice(0, 160)); }
+    let p = this.progs.get(key);
+    if (!p) { p = compile(this.gl, VS, composeFS(spec), 'compose'); this.progs.set(key, p); }
+    return p;
+  }
+  // drop composers nothing uses any more, oldest first
+  trimComposers(max = 12) {
+    for (const [k, p] of this.progs) { if (this.progs.size <= max) return; if (p !== this.pComp && !(this.pic && this.pic.uses(p))) { this.gl.deleteProgram(p.prog); this.progs.delete(k); } }
+  }
+  rebuildCompose() {
+    try { this.pComp = this.composer(this.P, this.A); this.trimComposers(); }
+    catch (e) { console.error(e); this.toast('Shader error: ' + e.message.slice(0, 160)); }
   }
   commit() {
     const s = JSON.stringify(this.P);
@@ -134,12 +143,12 @@ class App {
     if (this.hist.length > 120) this.hist.shift();
     this.hi = this.hist.length - 1;
     this.save();
-    window.__kit?.syncHistory();
+    window.__kit?.syncHistory(); this.pic.sync();
   }
   save() { clearTimeout(this._sv); this._sv = setTimeout(() => { try { localStorage.setItem(LS + 'state', JSON.stringify(this.P)); } catch (e) { /* quota */ } }, 300); }
   restore(s) {
     const o = JSON.parse(s); this.P = Object.assign(defaults(), o);
-    this.ui.syncAll(); this.applyStruct(false); this.save();
+    this.ui.syncAll(); this.applyStruct(false); this.save(); this.pic.sync();
   }
   undo() { if (this.hi > 0) { this.hi--; this.restore(this.hist[this.hi]); } window.__kit?.syncHistory(); }
   redo() { if (this.hi < this.hist.length - 1) { this.hi++; this.restore(this.hist[this.hi]); } window.__kit?.syncHistory(); }
@@ -216,7 +225,7 @@ class App {
     $('busycancel').onclick = () => { this.cancelRender = true; };
     this.dragImage = false; this.setDragImage(false);
   }
-  togglePlay() { this.playing = !this.playing; $('play').textContent = this.playing ? '❚❚' : '▶'; }
+  togglePlay() { if (this.pic && this.pic.busy) return; this.playing = !this.playing; $('play').title = this.playing ? 'Pause (Space)' : 'Play (Space)'; $('play').textContent = this.playing ? '❚❚' : '▶'; }
   action(k, btn) {
     const P = this.P, S = this.sims;
     switch (k) {
@@ -234,6 +243,8 @@ class App {
       case 'mo_view': Object.assign(P, { vx: 0, vy: 0, vz: 1, vr: 0 }); this.commit(); break;
       case 'mo_lfo_rand': this.addRandomLFOs(3, false); this.ui.syncMods(); this.commit(); this.toast(`${Object.keys(this.P.mod).length} LFOs active`); break;
       case 'mo_lfo_clear': this.P.mod = {}; this.ui.syncMods(); this.commit(); this.toast('All LFOs cleared'); break;
+      case 'grid': this.pic.openGrid(false); break;
+      case 'looks': this.pic.gallery.open(); break;
       case 'png': this.savePNG(); break;
       case 'rec_loop': this.renderLoop(); break;
       case 'rec_live': this.toggleLive(); break;
@@ -285,7 +296,7 @@ class App {
     x.beginPath(); x.arc(512, 512, 120, 0, TAU); x.fillStyle = '#fff'; x.fill();
     x.beginPath(); x.arc(512, 512, 70, 0, TAU); x.fillStyle = '#1a0040'; x.fill();
     x.beginPath(); x.arc(540, 485, 20, 0, TAU); x.fillStyle = '#fff'; x.fill();
-    this.uploadPhoto(c); this.photoAsp = 1;
+    this.uploadPhoto(c); this.photoAsp = 1; this.ownPhoto = false; if (this.pic) this.pic.sync();
   }
   stopVideo() {
     if (this.camStream) { this.camStream.getTracks().forEach(t => t.stop()); this.camStream = null; }
@@ -309,7 +320,7 @@ class App {
       img.src = URL.createObjectURL(f);
     }
   }
-  ensurePhotoOn() { if (!this.P.ph_on) { this.P.ph_on = true; this.afterBigChange(false); } this.toast('Photo source loaded'); }
+  ensurePhotoOn() { this.ownPhoto = true; if (!this.P.ph_on) { if (this.pic.inUse() && this.pic.keep) this.P = withPhoto(this.P); this.P.ph_on = true; this.afterBigChange(false); } this.pic.touched(); this.toast('Photo source loaded'); }
   async toggleCamera() {
     if (this.camStream) { this.stopVideo(); this.setTestCard(); return; }
     try {
@@ -323,6 +334,7 @@ class App {
 
   // ---------- render targets ----------
   resize() {
+    if (this.pic && this.pic.busy) return;   // it resizes when it closes
     if (this.live && !this.override) return; // keep size fixed during live recording
     let W, H;
     if (this.override) [W, H] = this.override;
@@ -616,7 +628,8 @@ class App {
 
   frame(now) {
     const dt = Math.min(.1, (now - this.last) / 1000); this.last = now;
-    if (!this.offline && !this.glLost) {
+    if (this.pic.busy) this.pic.frame(dt);          // the gallery or the mutation grid is drawing with the renderer
+    else if (!this.offline && !this.glLost) {
       this.advance(dt);
       this.renderLive(dt);
       if (this.live && this.live.enc) this.live.enc.addCanvasSync(this.canvas, (now - this.live.t0) * 1000, dt * 1e6);

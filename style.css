@@ -140,3 +140,28 @@ button.lfo { padding: 0 6px; font-size: 12px; line-height: 16px; border-radius: 
 .sk-legacy .lfoed:not([hidden]) { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
 #apply.sk-tb { display: none; }
 body.pending #apply.sk-tb { display: inline-flex; }
+
+/* ---------- flashing-lights warning (over the top of the view, in every setup) ---------- */
+#warn { position: absolute; left: 0; right: 0; top: 0; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #3a0d16; border-bottom: 2px solid #ff4d6d; color: #ffe3e8; font-size: 12.5px; line-height: 1.3; font-weight: 700; }
+#warn[hidden] { display: none; }
+#warn strong { color: #fff; letter-spacing: .03em; white-space: nowrap; }
+#warn span { flex: 1; min-width: 0; }
+#warn button { flex: none; background: transparent; border: 1px solid #ff8fa3; color: #ffe3e8; padding: 2px 8px; min-height: 0; }
+#hud { top: calc(var(--sb-top, 0px) + 6px); }
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) {
+  #warn { flex-wrap: wrap; gap: 4px 10px; }
+  #warn strong { flex: 1; }
+  #warn span { order: 3; flex: 1 0 100%; }
+  #warn button { min-width: 36px; min-height: 32px; }
+}
+/* the card a first visit starts with */
+.sb-start { display: none; }
+body.sk-simple .sb-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 11; display: grid; gap: 14px; justify-items: center; padding: 20px 22px; border-radius: 16px; background: #17181cf0; border: 1px solid #2d2f36; color: #e4e5ea; font: 600 17px var(--sk-font); white-space: nowrap; }
+.sb-start div { display: flex; gap: 8px; }
+.sk .sb-start button { min-height: 42px; padding: 0 16px; border: 1px solid #2d2f36; border-radius: 10px; background: #212228; color: #e4e5ea; font: 600 14px var(--sk-font); }
+.sk .sb-start .go { background: var(--sk-accent); color: var(--sk-accent-ink); border-color: transparent; }
+.sb-gap { height: 0; margin: 14px 0 0 !important; }
+.sb-t canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; }
+body.sk-simple #toast, body.sk-mysetup #toast { bottom: 148px; }
+@media (max-width: 760px) and (orientation: portrait) { body.sk-simple .sb-strip, body.sk-mysetup .sb-strip { width: max-content; flex-wrap: wrap; justify-content: center; } .sk .sb-strip button { font-size: 13px; } }
+@media (max-width: 760px) and (orientation: portrait) { body.sk-simple #toast, body.sk-mysetup #toast { bottom: 200px; } }

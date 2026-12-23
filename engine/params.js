@@ -1,5 +1,5 @@
 // Entoptica — parameter schema, palettes, presets, randomizer
-export const VERSION = '1.1.1';
+export const VERSION = '1.2.0';
 
 export const BLENDS = ['Normal', 'Add', 'Screen', 'Multiply', 'Difference', 'Lighten', 'Overlay', 'Exclusion'];
 
@@ -89,7 +89,7 @@ function mapSlot(i, type) {
 }
 
 export const SCHEMA = [
-  { id: 'layers', title: 'Pipeline', ctl: [] },   // custom UI: coordinates order, layer stack, image chain order
+  { id: 'layers', title: 'Pipeline', ctl: [B('looks', 'Looks as pictures', { act: 1 }), B('grid', 'Mutation grid', { act: 1 })] },   // custom UI: coordinates order, layer stack, image chain order
   { id: 'photo', title: 'Photo', ctl: [
     ...sourceHead('ph', true, 1, 0),
     B('ph_load', 'Load image / video…', { act: 1 }), B('ph_cam', 'Camera on / off', { act: 1 }), B('ph_test', 'Built-in test card', { act: 1 }),
@@ -411,5 +411,17 @@ export const PRESETS = {
   'Hypno Glitch': { ...LOOK, ph_on: true, pt_on: true, pt_op: .85, pt_bl: 4, pt_mode: 0, pt_k: 6, pt_sharp: 4, pt_twist: 1.2, pt_cyc: 2, pt_pal: 4, fx_glitch: .35, fx_grate: 24, fx_liquid: .8, fx_scan: .3 },
   'Voronoi Acid': { ...LOOK, ph_on: false, dw_on: true, dw_op: 1, dw_bl: 0, pt_on: true, pt_op: .75, pt_bl: 6, pt_mode: 2, pt_scale: 1.2, pt_k: 8, pt_twist: .6, pt_sharp: 3, pt_pal: 1, m1_t: 11, m1_a: 1.2, m1_b: .08, fx_swirl: 1.2, fx_swr: .9, po_bloom: .5 },
   'Halftone Pop': { ...LOOK, ph_on: true, ph_edge: 0, m1_t: 1, m1_a: 3, m1_b: 1, pc_amt: .6, pc_pal: 9, fx_ht: 1, fx_hts: 9, po_bloom: 0, po_vig: 0, po_chroma: 0 },
+  // photo first: these bend, color and repeat the picture itself
+  'Kaleido Bloom': { ...LOOK, sy_mode: 3, sy_n: 8, sy_spin: 1, pc_amt: .15, po_bloom: .6 },
+  'Tunnel Vision': { ...LOOK, m1_t: 12, m1_a: 1, m1_b: .4, m1_spin: 1, po_vig: .7, po_chroma: .006 },
+  'Melting': { ...LOOK, dw_on: true, dw_op: 0, dw_scale: 1.1, dw_flowr: .5, ph_disp: .45, po_chroma: .003 },
+  'Heat Vision': { ...LOOK, pc_amt: .9, pc_pal: 6, pc_bands: 1.2, pc_cyc: 1, po_bloom: .5 },
+  'Neon Edges': { ...LOOK, po_edge: 2.6, pc_amt: .55, pc_pal: 4, pc_bands: 2, po_bloom: .9, po_bthr: .4, po_con: 1.25, po_bri: -.12 },
+  'Rainbow Contours': { ...LOOK, pc_amt: .75, pc_pal: 0, pc_bands: 4, pc_src: 3, po_edge: .6 },
+  'Flower Garden': { ...LOOK, m1_t: 17, m1_a: 6, m1_b: .45, m1_spin: 1, sy_mode: 6, sy_cell: 1.1 },
+  'Hall of Tiles': { ...LOOK, sy_mode: 5, sy_cell: .7, sy_rot: 15, m1_t: 20, m1_a: .8, m1_b: .7, m1_spin: 1 },
+  'Ghost Trails': { ...LOOK, m1_t: 18, m1_a: 3, m1_b: .12, m1_spin: 1, fb_amt: .86, fb_zoom: 1.02, fb_rot: .5, fb_hue: .012, fb_mode: 1, po_bloom: .5 },
+  'Liquid Glass': { ...LOOK, m1_t: 11, m1_a: 1.4, m1_b: .12, m1_spin: 1, fx_liquid: 1.6, fx_rip: .25, fx_rfreq: 5 },
+  'Solar Flare': { ...LOOK, fx_sol: .7, m1_t: 10, m1_a: .9, m1_b: .15, pc_amt: .35, pc_pal: 7, po_bloom: 1 },
   'Everything': { ...LOOK, ph_on: true, ph_op: .7, dw_on: true, dw_op: .5, dw_bl: 2, qc_on: true, qc_op: .45, qc_bl: 4, qc_n: 9, rd_on: true, rd_op: .6, rd_bl: 2, py_on: true, py_op: .8, py_bl: 1, py_gain: .4, m1_t: 1, m1_a: 3.2, m1_b: 1, m2_t: 11, m2_a: 1.2, m2_b: .05, sy_mode: 3, sy_n: 6, fb_amt: .5, fb_zoom: 1.012, fb_rot: .6, fb_hue: .008, pc_amt: .35, pc_cyc: 1, po_bloom: .7, po_chroma: .006 },
 };

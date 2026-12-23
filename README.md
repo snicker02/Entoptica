@@ -1,4 +1,6 @@
-# Entoptica v1.1.1
+# Entoptica v1.2.0
+
+> **⚠ FLASHING LIGHTS WARNING: Entoptica can produce flashing lights, strobing and rapidly changing patterns that may trigger seizures in people with photosensitive epilepsy. Viewer discretion is advised. Stop using it immediately if you feel dizzy, disoriented or unwell.**
 
 *Entoptic phenomena are visual effects whose source is within the eye itself: phosphenes, form constants, the shimmer behind closed eyelids.*
 
@@ -14,6 +16,15 @@ physarum
 fractal
 pattern
 ```
+
+## Simple, My setup, Full
+
+- **Simple** opens first: **Photo** (your own photo or video, or the camera), **Looks** (every preset as a picture, drawn from your own photo once you have loaded one), **More like this**, **Evolve** and **Surprise me** under the picture, with a one-press Save, Undo and Pause above it.
+- **Keep in every look** (under Photo) puts your photo into looks that are made without one, and folded looks slide it so they show its detail rather than empty sky.
+- **My setup** starts as a copy of Simple. Tick whatever else you want to see.
+- **Full** is every setting, plus the **Mutation grid** (Pipeline): the current look with 8 or 15 changed copies running beside it. Click one to breed from it.
+
+Switching only shows or hides controls; the picture doesn't change. The flashing-lights warning is there in all three.
 
 ## Sources (all can run at once, each with opacity and 8 blend modes)
 - **Photo** — image, video file or live camera, with optional displacement by the warp field.
@@ -93,11 +104,12 @@ The **⇄ Shelf** button opens the image shelf shared by all apps on [snicker02.
 The shelf code lives in [`snicker02.github.io/shared/bridge.js`](https://github.com/snicker02/snicker02.github.io/blob/main/shared/bridge.js). If it can't load (for example when you're offline), the app works as before and the button is hidden.
 
 ## Tech
-WebGL1, no dependencies, ES modules: `index.html`, `main.js`, `engine/` (`gl`, `shaders`, `sims`, `params`, `ui`, `video`, `share`). On wide screens the sources sit in a left sidebar and the transform/colour/output stages in a right sidebar; on phones the view docks with a tab bar underneath. Reaction-Diffusion and Physarum need float render targets (Physarum also needs vertex texture fetch); devices without them show a note in those tabs.
+WebGL1, no dependencies, ES modules: `index.html`, `main.js`, `kit-glue.js` (the panels as snicker-kit sections, and what Simple shows), `engine/` (`gl`, `shaders`, `sims`, `params`, `evolve`, `ui`, `video`, `share`), `ui/` (the controls on the picture, the gallery and the mutation grid), `kit/` (Entoptica's own copy of snicker-kit, with the Simple / My setup / Full setups) and `thumbs/` (the gallery's pictures, made by `tools/thumbs.py`: run it after adding a preset). Check with `node tests/check.mjs`. Reaction-Diffusion and Physarum need float render targets (Physarum also needs vertex texture fetch); devices without them show a note in those tabs.
 
 Serve over HTTP (ES modules don't load from `file://`), e.g. `python3 -m http.server`.
 
 ## Changelog
+- **1.2.0** — Simple, My setup and Full: it now opens with five buttons under the picture instead of sixteen panels, and looks are picked by their pictures, drawn from your own photo. 11 new photo looks, a live mutation grid, and a flashing-lights warning.
 - **1.1.1** — Survives GPU context loss: programs, simulations, render targets and the source image are rebuilt when the browser restores the context (common on phones after switching apps); settings are kept.
 - **1.1.0** — 5 new maps, ported from the retired Moshiscape: **Image warp** (photo colours drive the coordinates) and four strange-attractor remaps (**De Jong**, **Clifford**, **Svensson**, **Bedhead**).
 - **1.0.0** — Desktop runs on snicker-kit, the shared snicker02 control system loaded from snicker02.github.io: a section rail on the left, each panel section is a floating palette beside the artwork (compact scrub fields, starred settings, search), and a standard top bar (Theme, Open, Export, Undo/Redo, Random, Reset, app buttons, Shelf, Fullscreen, Help). Export saves any width × height or a size preset as PNG, JPG or WebP. Phones use the kit's docked view with tabs, which replaces the app's own phone tabs. Presets are in the top bar's Presets menu; Apply (when Confirm changes is on), Play, Drag mode and Link sit beside them. Each slider's ~ LFO switch stays inside its field, and the LFO editor opens under it. A section's 🎲 and lock sit at the top of its palette.

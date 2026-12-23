@@ -1,4 +1,4 @@
-# Entoptica v1.2.0
+# Entoptica v1.3.0
 
 > **⚠ FLASHING LIGHTS WARNING: Entoptica can produce flashing lights, strobing and rapidly changing patterns that may trigger seizures in people with photosensitive epilepsy. Viewer discretion is advised. Stop using it immediately if you feel dizzy, disoriented or unwell.**
 
@@ -19,7 +19,7 @@ pattern
 
 ## Simple, My setup, Full
 
-- **Simple** opens first: **Photo** (your own photo or video, or the camera), **Looks** (every preset as a picture, drawn from your own photo once you have loaded one), **More like this**, **Evolve** and **Surprise me** under the picture, with a one-press Save, Undo and Pause above it.
+- **Simple** opens first: **Photo** (your own photo or video, or the camera), **Looks** (every preset as a picture, drawn from your own photo once you have loaded one), **More like this**, **Evolve**, **Surprise me** and **Apply** (the picture becomes your photo; Photo → Original photo goes back) under the picture, with a one-press Save, Undo and Pause above it.
 - **Keep in every look** (under Photo) puts your photo into looks that are made without one, and folded looks slide it so they show its detail rather than empty sky.
 - **My setup** starts as a copy of Simple. Tick whatever else you want to see.
 - **Full** is every setting, plus the **Mutation grid** (Pipeline): the current look with 8 or 15 changed copies running beside it. Click one to breed from it.
@@ -109,6 +109,7 @@ WebGL1, no dependencies, ES modules: `index.html`, `main.js`, `kit-glue.js` (the
 Serve over HTTP (ES modules don't load from `file://`), e.g. `python3 -m http.server`.
 
 ## Changelog
+- **1.3.0** — New **Apply** button: the picture you made becomes your photo, so you can put another look on top of it, as often as you like. **Original photo** (under Photo) goes back to the one you started from, and Undo now covers changes of photo too.
 - **1.2.0** — Simple, My setup and Full: it now opens with five buttons under the picture instead of sixteen panels, and looks are picked by their pictures, drawn from your own photo. 11 new photo looks, a live mutation grid, and a flashing-lights warning.
 - **1.1.1** — Survives GPU context loss: programs, simulations, render targets and the source image are rebuilt when the browser restores the context (common on phones after switching apps); settings are kept.
 - **1.1.0** — 5 new maps, ported from the retired Moshiscape: **Image warp** (photo colours drive the coordinates) and four strange-attractor remaps (**De Jong**, **Clifford**, **Svensson**, **Bedhead**).

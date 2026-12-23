@@ -21,7 +21,8 @@ export class OnPicture {
     this.stripEl = h('div', { class: 'sb-strip', role: 'group', 'aria-label': 'Photo', hidden: true },
       T('open', 'Choose a photo…', 'Your own photo or video', () => $('file').click()),
       T('cam', 'Camera', 'Use the camera live', () => app.toggleCamera().then(() => this.sync())),
-      T('test', 'Built-in', 'Go back to the built-in picture', () => { app.stopVideo(); app.setTestCard(); }),
+      T('test', 'Built-in', 'Go back to the built-in picture', () => app.action('ph_test')),
+      T('orig', 'Original photo', 'Go back to the photo you started from', () => this.original()),
       T('keep', 'Keep in every look', 'Looks made without a photo get yours too', () => this.setKeep(!this.keep)));
     const { bar, btn } = buildBar(slot, [
       ['photo', 'photo', 'Photo', 'Use your own photo, a video or the camera', () => { this.stripEl.hidden = !this.stripEl.hidden; this.sync(); }],
@@ -29,6 +30,7 @@ export class OnPicture {
       ['more', 'more', 'More like this', 'See eight variations of this and pick the one you like', () => this.openGrid(true)],
       ['evolve', 'evolve', 'Evolve', 'Change this a little', () => this.evolve()],
       ['surprise', 'surprise', 'Surprise me', 'A brand-new look', () => this.surprise()],
+      ['apply', 'apply', 'Apply', 'Make this picture your photo, and carry on from it', () => this.applyIt()],
       ['view', 'view', 'Reset view', 'Center the picture again', () => app.action('mo_view')]
     ]);
     this.bar = bar; this.btn = btn; btn.view.hidden = true;
@@ -59,8 +61,17 @@ export class OnPicture {
     this.btn.view.hidden = !(P.vx || P.vy || P.vz !== 1 || P.vr);
     this.btn.photo.classList.toggle('on', on); this.btn.photo.setAttribute('aria-expanded', String(on));
     this.strip.cam.classList.toggle('on', !!a.camStream); this.strip.test.hidden = !a.ownPhoto; this.strip.keep.hidden = !a.ownPhoto;
-    this.strip.keep.classList.toggle('on', this.keep); this.strip.keep.setAttribute('aria-pressed', String(this.keep));
+    this.strip.orig.hidden = !a.applied; this.strip.keep.classList.toggle('on', this.keep); this.strip.keep.setAttribute('aria-pressed', String(this.keep));
   }
+  // Apply: this picture becomes the photo, seen as it is, ready for the next look
+  applyIt() {
+    if (!this.free() || this.busy) return; const a = this.app; this.touched();
+    try { a.applyPicture(); } catch (e) { console.error(e); a.toast('That did not work: ' + e.message); return; }
+    const o = Object.assign(defaults(), PRESETS[BASE_PRESET]); for (const k in CONTROLS) if (CONTROLS[k].sec === 'out' && k in a.P) o[k] = a.P[k];
+    Object.assign(o, { ph_on: true, ph_scale: +Math.min(1, a.T.W / a.T.H).toFixed(3), ph_edge: 0, po_bloom: 0, po_chroma: 0, po_vig: 0, po_grain: 0, po_sat: 1, po_con: 1 });   // exactly what you saw
+    this.current = null; a.P = o; a.clearFeedback(); a.afterBigChange(true); this.stripEl.hidden = false; this.sync(); a.toast('This is your photo now');
+  }
+  original() { if (!this.free() || this.busy) return; this.app.originalPhoto(); this.sync(); this.app.toast('Back to the original photo'); }
   setKeep(on) {
     this.keep = on; try { localStorage.setItem(LS, on ? '1' : '0'); } catch (e) { /* private mode */ }
     if (on && !this.app.P.ph_on) { this.app.P = withPhoto(this.app.P); this.app.afterBigChange(false); }

@@ -1,5 +1,5 @@
 // Entoptica — parameter schema, palettes, presets, randomizer
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 
 export const BLENDS = ['Normal', 'Add', 'Screen', 'Multiply', 'Difference', 'Lighten', 'Overlay', 'Exclusion'];
 
@@ -93,6 +93,7 @@ export const SCHEMA = [
   { id: 'photo', title: 'Photo', ctl: [
     ...sourceHead('ph', true, 1, 0),
     B('ph_load', 'Load image / video…', { act: 1 }), B('ph_cam', 'Camera on / off', { act: 1 }), B('ph_test', 'Built-in test card', { act: 1 }),
+    B('ph_use', 'Apply as photo', { act: 1 }), B('ph_orig', 'Original photo', { act: 1 }),
     R('ph_scale', 'Scale', .05, 8, .01, 1, { r: [.4, 2] }),
     R('ph_x', 'Position X', -4, 4, .001, 0, { norand: 1 }),
     R('ph_y', 'Position Y', -4, 4, .001, 0, { norand: 1 }),

@@ -58,7 +58,7 @@ class App {
     });
 
     this.photoTex = makeTex(gl, 1, 1, gl.UNSIGNED_BYTE, true, false, new Uint8Array([128, 128, 128, 255]));
-    this.photoAsp = 1; this.video = null; this.camStream = null; this.ownPhoto = false;
+    this.photoAsp = 1; this.video = null; this.camStream = null; this.ownPhoto = false; this.photos = new Map(); this.photo = null;
     this.setTestCard();
 
     this.sims = new Sims(this.core);
@@ -137,17 +137,18 @@ class App {
     catch (e) { console.error(e); this.toast('Shader error: ' + e.message.slice(0, 160)); }
   }
   commit() {
-    const s = JSON.stringify(this.P);
+    const s = (this.photo ? this.photo.id : 0) + '|' + JSON.stringify(this.P);   // the photo it was made with, and the settings
     if (this.hist[this.hi] === s) return;
     this.hist = this.hist.slice(0, this.hi + 1); this.hist.push(s);
     if (this.hist.length > 120) this.hist.shift();
-    this.hi = this.hist.length - 1;
+    this.hi = this.hist.length - 1; this.prunePhotos();
     this.save();
     window.__kit?.syncHistory(); this.pic.sync();
   }
   save() { clearTimeout(this._sv); this._sv = setTimeout(() => { try { localStorage.setItem(LS + 'state', JSON.stringify(this.P)); } catch (e) { /* quota */ } }, 300); }
   restore(s) {
-    const o = JSON.parse(s); this.P = Object.assign(defaults(), o);
+    const cut = s.indexOf('|'), ph = this.photos.get(+s.slice(0, cut)), o = JSON.parse(s.slice(cut + 1)); if (ph && ph !== this.photo) this.usePhoto(ph);
+    this.P = Object.assign(defaults(), o);
     this.ui.syncAll(); this.applyStruct(false); this.save(); this.pic.sync();
   }
   undo() { if (this.hi > 0) { this.hi--; this.restore(this.hist[this.hi]); } window.__kit?.syncHistory(); }
@@ -231,7 +232,9 @@ class App {
     switch (k) {
       case 'ph_load': $('file').click(); break;
       case 'ph_cam': this.toggleCamera(); break;
-      case 'ph_test': this.stopVideo(); this.setTestCard(); break;
+      case 'ph_test': this.stopVideo(); this.setTestCard(); this.commit(); break;
+      case 'ph_use': this.pic.applyIt(); break;
+      case 'ph_orig': if (this.applied) this.pic.original(); else this.toast('This is the original'); break;
       case 'ph_move': this.setDragImage(!this.dragImage); break;
       case 'ph_reset': this.resetImage(); break;
       case 'rd_seed': if (S.rd) S.seedRD(P, this.photoTex); break;
@@ -285,6 +288,27 @@ class App {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   }
+  // Photos that Undo or Original may need again. { id, src, asp, own } or { id, video | cam, asp, own }; first: the one
+  // you started from, on a photo made with Apply
+  addPhoto(o) { o.id = this.photoN = (this.photoN || 0) + 1; this.photos.set(o.id, o); this.photo = o; if (this.pic) this.pic.sync(); return o; }
+  prunePhotos() {
+    while (new Set(this.hist.map((s) => parseInt(s, 10))).size > 10) { this.hist.shift(); this.hi--; }   // big pictures: at most ten in the history
+    const used = new Set([this.photo, ...this.hist.map((s) => this.photos.get(parseInt(s, 10)))]); for (const p of [...used]) if (p && p.first) used.add(p.first);
+    for (const [id, p] of this.photos) if (!used.has(p)) { this.photos.delete(id); if (p.video && p.video !== this.video && p.video.src) URL.revokeObjectURL(p.video.src); }
+  }
+  get applied() { return !!(this.photo && this.photo.first); }
+  usePhoto(p) {
+    this.stopVideo();
+    if (p.cam) { this.photo = p; this.toggleCamera(true); return; }
+    if (p.video) { this.video = p.video; p.video.play().catch(() => {}); } else this.uploadPhoto(p.src);
+    this.photoAsp = p.asp; this.ownPhoto = p.own; this.photo = p; this.pic.sync();
+  }
+  // the current picture becomes the photo, and the look starts over from it
+  applyPicture() {
+    const lim = Math.min(2048, this.core.caps.maxTex, this.core.caps.maxOut), k = lim / Math.max(this.T.W, this.T.H), c = this.renderAt(Math.round(this.T.W * k / 2) * 2, Math.round(this.T.H * k / 2) * 2), first = this.photo.first || this.photo;
+    this.commit(); this.stopVideo(); this.uploadPhoto(c); this.photoAsp = c.width / c.height; this.ownPhoto = true; this.addPhoto({ src: c, asp: this.photoAsp, own: true, first });
+  }
+  originalPhoto() { if (!this.applied) return; this.commit(); this.usePhoto(this.photo.first); this.commit(); }
   setTestCard() {
     const c = document.createElement('canvas'); c.width = c.height = 1024;
     const x = c.getContext('2d');
@@ -296,18 +320,18 @@ class App {
     x.beginPath(); x.arc(512, 512, 120, 0, TAU); x.fillStyle = '#fff'; x.fill();
     x.beginPath(); x.arc(512, 512, 70, 0, TAU); x.fillStyle = '#1a0040'; x.fill();
     x.beginPath(); x.arc(540, 485, 20, 0, TAU); x.fillStyle = '#fff'; x.fill();
-    this.uploadPhoto(c); this.photoAsp = 1; this.ownPhoto = false; if (this.pic) this.pic.sync();
+    this.uploadPhoto(c); this.photoAsp = 1; this.ownPhoto = false; this.addPhoto({ src: c, asp: 1, own: false });
   }
   stopVideo() {
     if (this.camStream) { this.camStream.getTracks().forEach(t => t.stop()); this.camStream = null; }
-    if (this.video) { this.video.pause(); if (this.video.src) URL.revokeObjectURL(this.video.src); this.video = null; }
+    if (this.video) { this.video.pause(); this.video = null; }   // prunePhotos() lets go of the file
   }
   loadMedia(f) {
     this.stopVideo();
     if (f.type.startsWith('video/')) {
       const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true;
       v.src = URL.createObjectURL(f);
-      v.onloadeddata = () => { this.video = v; this.photoAsp = v.videoWidth / v.videoHeight; v.play(); this.ensurePhotoOn(); };
+      v.onloadeddata = () => { this.video = v; this.photoAsp = v.videoWidth / v.videoHeight; v.play(); this.addPhoto({ video: v, asp: this.photoAsp, own: true }); this.ensurePhotoOn(); };
     } else {
       const img = new Image();
       img.onload = () => {
@@ -315,20 +339,21 @@ class App {
         const m = Math.min(4096, this.core.caps.maxTex); let w = img.naturalWidth, h = img.naturalHeight;
         let src = img;
         if (w > m || h > m) { const s = m / Math.max(w, h); const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); src = c; }
-        this.uploadPhoto(src); this.photoAsp = w / h; URL.revokeObjectURL(img.src); this.ensurePhotoOn();
+        this.uploadPhoto(src); this.photoAsp = w / h; this.addPhoto({ src, asp: w / h, own: true }); URL.revokeObjectURL(img.src); this.ensurePhotoOn();
       };
       img.src = URL.createObjectURL(f);
     }
   }
-  ensurePhotoOn() { this.ownPhoto = true; if (!this.P.ph_on) { if (this.pic.inUse() && this.pic.keep) this.P = withPhoto(this.P); this.P.ph_on = true; this.afterBigChange(false); } this.pic.touched(); this.toast('Photo source loaded'); }
-  async toggleCamera() {
-    if (this.camStream) { this.stopVideo(); this.setTestCard(); return; }
+  ensurePhotoOn() { this.ownPhoto = true; if (!this.P.ph_on) { if (this.pic.inUse() && this.pic.keep) this.P = withPhoto(this.P); this.P.ph_on = true; this.afterBigChange(false); } this.commit(); this.pic.touched(); this.toast('Photo source loaded'); }
+  async toggleCamera(back) {   // back: to a camera that Undo or Original asks for
+    if (this.camStream && !back) { this.stopVideo(); this.setTestCard(); this.commit(); return; }
     try {
       const st = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       this.stopVideo();
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = st;
       await v.play();
-      this.camStream = st; this.video = v; this.photoAsp = v.videoWidth / v.videoHeight || 16 / 9; this.ensurePhotoOn();
+      this.camStream = st; this.video = v; this.photoAsp = v.videoWidth / v.videoHeight || 16 / 9; if (back) { this.ownPhoto = true; this.pic.sync(); return; }
+      this.addPhoto({ cam: true, asp: this.photoAsp, own: true }); this.ensurePhotoOn();
     } catch (e) { this.toast('Camera unavailable: ' + e.message); }
   }
 

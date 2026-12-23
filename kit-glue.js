@@ -67,7 +67,7 @@ function start() {
   secs.forEach(nameItems);
   const B = E.pic.btn, on = 'On the picture', top = 'Top bar';
   const levels = {
-    simple: ['top.undo', 'top.export', 'top.play', 'bar.photo', 'bar.looks', 'bar.more', 'bar.evolve', 'bar.surprise', 'bar.view'],
+    simple: ['top.undo', 'top.export', 'top.play', 'bar.photo', 'bar.looks', 'bar.more', 'bar.evolve', 'bar.surprise', 'bar.apply', 'bar.view'],
     labels: { export: 'Save' },
     save: async (kit) => {
       const k = Math.min(E.core.caps.maxOut, 2560) / Math.max(E.T.W, E.T.H), w = Math.round(E.T.W * k), h = Math.round(E.T.H * k);
@@ -80,6 +80,7 @@ function start() {
       { id: 'bar.more', label: 'More like this', group: on, tip: 'Eight variations to pick from', els: [B.more] },
       { id: 'bar.evolve', label: 'Evolve', group: on, tip: 'Change it a little', els: [B.evolve] },
       { id: 'bar.surprise', label: 'Surprise me', group: on, tip: 'A brand-new look', els: [B.surprise] },
+      { id: 'bar.apply', label: 'Apply', group: on, tip: 'The picture becomes your photo; Photo has the way back', els: [B.apply] },
       { id: 'bar.view', label: 'Reset view', group: on, tip: 'Shows once you have moved', els: [B.view] },
       { id: 'hud', label: 'Speed and size', group: on, tip: 'Frames per second, in the corner', els: [$('hud')] },
       { id: 'hint', label: 'Mouse and touch hint', group: on, els: [$('hint')] },
@@ -93,7 +94,7 @@ function start() {
   const ps = $('preset');
   const presets = [...ps.options].filter((o) => o.value).map((o) => ({ name: o.textContent, run: () => { ps.value = o.value; ps.dispatchEvent(new Event('change')); } }));
   const kit = window.SnickerKit.create({
-    app: 'Entoptica', version: '1.2.0', levels,
+    app: 'Entoptica', version: '1.3.0', levels,
     viewer: $('view'),
     sections,
     presets, presetFiles: false,

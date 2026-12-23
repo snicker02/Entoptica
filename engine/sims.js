@@ -127,6 +127,8 @@ export class Sims {
     }
     this.frame = 0;
   }
+  // the same programs with simulations of their own (for pictures of other looks)
+  fork() { return Object.assign(Object.create(this), { rd: null, py: null, ag: null, idxBuf: null, frame: 0 }); }
   ensureRD(size, P, photo) {
     if (!this.rdOk) return;
     if (this.rd && this.rd.w === size) return;
@@ -223,7 +225,8 @@ export class Sims {
   release() {
     const gl = this.core.gl;
     freePingPong(gl, this.rd); freePingPong(gl, this.ag); freePingPong(gl, this.py);
-    this.rd = this.ag = this.py = null;
+    if (this.idxBuf) gl.deleteBuffer(this.idxBuf);
+    this.rd = this.ag = this.py = this.idxBuf = null;
   }
 }
 

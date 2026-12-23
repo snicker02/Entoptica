@@ -1,4 +1,5 @@
-/* Entoptica on snicker-kit, the shared snicker02 desktop controls (loaded from the site root). Every pipeline
+/* Entoptica on snicker-kit, the snicker02 desktop controls (kit/: Entoptica's own copy, with the Simple / My setup /
+   Full setups). Every pipeline
    section becomes a kit section (a floating palette on desktop, a tab on phones); the kit turns its sliders, toggles,
    lists and colours into compact fields that drive the original inputs, so main.js keeps working as it is.
    MIT License, Copyright (c) 2026 Brad Stefanov (snicker02) */
@@ -27,9 +28,26 @@ function skSave(canvas, o, base) {
   }, o.mime, o.quality));
 }
 
+// Name what's in the sections for the setups: a setting by its own key, each row of buttons, the randomize / lock tools,
+// the Iris buttons and the pipeline list as items. An LFO editor goes with its slider.
+function nameItems(sec) {
+  const S = sec.dataset.sec; let last = '';
+  for (const n of sec.children) {
+    const k = n.dataset.k, c = n.querySelector('input, select');
+    if (n.matches('h2')) continue;
+    if (n.matches('.sectools')) { n.dataset.item = 'tools.' + S; n.dataset.itemLabel = 'Randomize and lock'; }
+    else if (n.matches('.layers')) { n.dataset.item = 'pipeline'; n.dataset.itemLabel = 'Pipeline list'; }
+    else if (n.matches('.irisrow')) { n.dataset.item = 'iris.' + S; n.dataset.itemLabel = 'Iris gradients'; }
+    else if (n.matches('.btnrow')) { const b = [...n.querySelectorAll('button')]; n.dataset.item = 'b.' + b[0].dataset.k; n.dataset.itemLabel = b.map((x) => x.textContent.replace(/[…~]/g, '').trim()).join(', '); }
+    else if (n.matches('.confirm')) { c.dataset.lv = 'confirm'; }
+    else if (k && c) { c.dataset.lv = last = k; }
+    else if (n.matches('.lfoed') && last) n.dataset.with = last;
+  }
+}
+
 function start() {
   if (!window.SnickerKit) {
-    document.body.insertAdjacentHTML('afterbegin', '<p style="padding:30px;font:15px system-ui;color:#ddd;background:#111;margin:0">The shared controls (snicker-kit.js) did not load from snicker02.github.io.</p>');
+    document.body.insertAdjacentHTML('afterbegin', '<p style="padding:30px;font:15px system-ui;color:#ddd;background:#111;margin:0">The shared controls (snicker-kit.js) did not load.</p>');
     return;
   }
   const E = window.entoptica;
@@ -46,10 +64,36 @@ function start() {
   const ICONS = { layers: 'layers', photo: 'open', warp: 'warp', quasi: 'shape', fractal: 'sparkle', pattern: 'detail', rd: 'heal', phys: 'curve',
     sym: 'swap', maps: 'lens', fb: 'anim', pal: 'color', fx: 'post', post: 'light', motion: 'anim', out: 'render' };
   const sections = secs.map((s) => ({ id: s.dataset.sec, title: s.querySelector('h2 .ttl').textContent.trim(), icon: ICONS[s.dataset.sec] || 'dot', el: s }));
+  secs.forEach(nameItems);
+  const B = E.pic.btn, on = 'On the picture', top = 'Top bar';
+  const levels = {
+    simple: ['top.undo', 'top.export', 'top.play', 'bar.photo', 'bar.looks', 'bar.more', 'bar.evolve', 'bar.surprise', 'bar.view'],
+    labels: { export: 'Save' },
+    save: async (kit) => {
+      const k = Math.min(E.core.caps.maxOut, 2560) / Math.max(E.T.W, E.T.H), w = Math.round(E.T.W * k), h = Math.round(E.T.H * k);
+      try { await skSave(skFit(E.renderAt(w, h), w, h), { ext: 'png', mime: 'image/png' }, 'entoptica'); kit.toast('Saved ' + w + ' × ' + h); }
+      catch (e) { kit.toast('Not saved: ' + e.message); }
+    },
+    items: [
+      { id: 'bar.photo', label: 'Photo', group: on, tip: 'Your own photo, a video or the camera', els: [B.photo, E.pic.stripEl] },
+      { id: 'bar.looks', label: 'Looks', group: on, tip: 'Every preset as a picture', els: [B.looks] },
+      { id: 'bar.more', label: 'More like this', group: on, tip: 'Eight variations to pick from', els: [B.more] },
+      { id: 'bar.evolve', label: 'Evolve', group: on, tip: 'Change it a little', els: [B.evolve] },
+      { id: 'bar.surprise', label: 'Surprise me', group: on, tip: 'A brand-new look', els: [B.surprise] },
+      { id: 'bar.view', label: 'Reset view', group: on, tip: 'Shows once you have moved', els: [B.view] },
+      { id: 'hud', label: 'Speed and size', group: on, tip: 'Frames per second, in the corner', els: [$('hud')] },
+      { id: 'hint', label: 'Mouse and touch hint', group: on, els: [$('hint')] },
+      { id: 'top.play', label: 'Pause and play', group: top, els: [$('play')] },
+      { id: 'top.drag', label: 'Moving view / image', group: top, tip: 'What a drag on the picture moves', els: [$('dragmode')] },
+      { id: 'top.link', label: 'Link', group: top, tip: 'Copy a link to this look', els: [$('linkBtn')] }
+    ],
+    note: false,   // every look sets dozens of values: "hidden in use" would always be on
+    onChange: () => { if (E.dragImage) E.setDragImage(false); }
+  };
   const ps = $('preset');
   const presets = [...ps.options].filter((o) => o.value).map((o) => ({ name: o.textContent, run: () => { ps.value = o.value; ps.dispatchEvent(new Event('change')); } }));
   const kit = window.SnickerKit.create({
-    app: 'Entoptica', version: '1.0.1',
+    app: 'Entoptica', version: '1.2.0', levels,
     viewer: $('view'),
     sections,
     presets, presetFiles: false,
